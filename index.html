@@ -1,0 +1,3073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Approved / Denied — Claims Desk Chaos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700;800;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wood-dark: #3d2415;
+    --wood-mid: #5a3822;
+    --wood-light: #724a2e;
+    --mat-green: #1f4033;
+    --mat-border: #173026;
+    --manila: #f4e6c3;
+    --manila-dark: #e2cfa1;
+    --paper: #fffdf5;
+    --ink: #1e2124;
+    --muted: #5a554c;
+    --approve: #16a34a;
+    --approve-dark: #14532d;
+    --deny: #dc2626;
+    --deny-dark: #7f1d1d;
+    --fraud: #d97706;
+    --fraud-dark: #78350f;
+    --sticky: #fef08a;
+    --sticky-shadow: #eab308;
+    --phone-red: #ef4444;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--wood-dark);
+    color: var(--ink);
+  }
+
+  /* Warm Midwest Oak Desk Background */
+  .desk-bg {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(255, 224, 150, 0.22), transparent 55%),
+      repeating-linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.04) 0px,
+        rgba(0, 0, 0, 0.04) 2px,
+        transparent 2px,
+        transparent 18px
+      ),
+      repeating-linear-gradient(
+        0deg,
+        rgba(255, 200, 140, 0.04) 0px,
+        rgba(255, 200, 140, 0.04) 1px,
+        transparent 1px,
+        transparent 44px
+      ),
+      linear-gradient(160deg, var(--wood-light) 0%, var(--wood-mid) 45%, var(--wood-dark) 100%);
+    z-index: 0;
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 520px;
+    height: 100dvh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  .screen {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    position: relative;
+  }
+  .screen.active {
+    display: flex;
+  }
+
+
+  /* === AGENT SELECTOR (Title Screen) === */
+  .agent-picker {
+    background: rgba(25, 16, 10, 0.45);
+    border: 1px solid rgba(253, 230, 138, 0.25);
+    border-radius: 12px;
+    padding: 8px 10px 9px;
+    margin-bottom: 11px;
+  }
+  .agent-picker-label {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #fde68a;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .agent-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+  .agent-chip {
+    border: 1.5px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 253, 245, 0.12);
+    color: #fef3c7;
+    border-radius: 9px;
+    padding: 6px 2px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .agent-chip:active { transform: scale(0.93); }
+  .agent-chip.selected {
+    background: var(--sticky);
+    color: #422006;
+    border-color: #eab308;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+  }
+  .agent-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 900;
+    color: #fff;
+  }
+  .sticky-boss-sig {
+    font-family: 'Caveat', cursive;
+    font-size: 19px;
+    font-weight: 700;
+    color: #422006;
+    text-align: right;
+    margin: -6px 4px 10px;
+  }
+  .folder-agent {
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: #5c4620;
+    margin-left: auto;
+    margin-right: 6px;
+    white-space: nowrap;
+  }
+  .boss-quote-author {
+    display: block;
+    font-style: normal;
+    font-weight: 800;
+    font-size: 11px;
+    color: #854d0e;
+    margin-top: 4px;
+  }
+  .boss-popup {
+    position: fixed;
+    top: calc(var(--safe-top) + 64px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-14px);
+    width: calc(100% - 28px);
+    max-width: 440px;
+    background: var(--sticky);
+    border: 2px solid #ca8a04;
+    border-radius: 10px;
+    padding: 9px 12px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+    color: #422006;
+    z-index: 75;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .boss-popup.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
+  .boss-popup-head {
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #92400e;
+    margin-bottom: 2px;
+  }
+  .boss-popup-text {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  /* === TITLE SCREEN === */
+  .title-screen {
+    justify-content: space-between;
+    padding: 16px 16px 20px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .title-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .agency-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(25, 16, 10, 0.55);
+    color: #fde68a;
+    border: 1px solid rgba(253, 230, 138, 0.35);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(20, 12, 8, 0.55);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 17px;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn:hover { background: rgba(20, 12, 8, 0.78); }
+
+  .hero-folder {
+    background: var(--manila);
+    border-radius: 14px;
+    padding: 20px 18px 18px;
+    margin: 12px 0 14px;
+    position: relative;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255,255,255,0.65);
+    border: 1px solid #cbb37e;
+    transform: rotate(-1.2deg);
+  }
+  .hero-folder::before {
+    content: "CONFIDENTIAL · MIDWEST MUTUAL";
+    position: absolute;
+    top: -13px;
+    left: 14px;
+    background: var(--manila-dark);
+    color: #5c4923;
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 3px 10px;
+    border-radius: 8px 8px 0 0;
+    border: 1px solid #cbb37e;
+    border-bottom: none;
+  }
+
+  .hero-title-wrap {
+    text-align: center;
+    position: relative;
+  }
+  .stamp-logo {
+    display: inline-block;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 32px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border: 4px solid;
+    border-radius: 8px;
+    margin: 2px 3px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3);
+  }
+  .stamp-logo.approve {
+    color: var(--approve);
+    border-color: var(--approve);
+    transform: rotate(-5deg);
+    background: rgba(22, 163, 74, 0.07);
+  }
+  .stamp-logo.deny {
+    color: var(--deny);
+    border-color: var(--deny);
+    transform: rotate(4deg);
+    background: rgba(220, 38, 38, 0.07);
+  }
+  .hero-sub {
+    margin: 10px 0 4px;
+    font-family: 'Courier Prime', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #4a3a22;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .hero-tagline {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #5a5040;
+    line-height: 1.4;
+  }
+
+  .shift-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .shift-card {
+    background: var(--paper);
+    border: 2px solid #d7c7a3;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.25);
+    transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    text-align: left;
+  }
+  .shift-card:active { transform: scale(0.98); }
+  .shift-card:hover {
+    border-color: #eab308;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+  }
+  .shift-card.endless {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    border-color: #d97706;
+  }
+  .shift-left {
+    min-width: 0;
+  }
+  .shift-kicker {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #7c6239;
+    margin-bottom: 2px;
+  }
+  .shift-card.endless .shift-kicker { color: #b45309; }
+  .shift-name {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .shift-desc {
+    font-size: 12px;
+    color: #5b554c;
+    margin-top: 2px;
+  }
+  .shift-meta {
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .shift-count {
+    font-family: 'Courier Prime', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    background: #efe6cf;
+    color: #4f422b;
+    padding: 3px 8px;
+    border-radius: 6px;
+    display: inline-block;
+  }
+  .shift-best {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--approve-dark);
+    margin-top: 4px;
+  }
+
+  .title-footer {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: rgba(255, 244, 222, 0.85);
+    font-size: 11px;
+    padding: 0 2px;
+  }
+  .best-pill {
+    background: rgba(0,0,0,0.35);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  /* === GAME SCREEN === */
+  .game-screen {
+    justify-content: space-between;
+    overflow: hidden;
+  }
+
+  .hud-bar {
+    padding: 8px 10px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: linear-gradient(180deg, rgba(22, 13, 8, 0.72) 0%, rgba(22, 13, 8, 0.35) 100%);
+    border-bottom: 1px solid rgba(255, 225, 175, 0.14);
+    flex-shrink: 0;
+  }
+
+  .hud-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .hud-shift-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 250, 235, 0.14);
+    color: #fef3c7;
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  .hud-score-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .streak-badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: #f59e0b;
+    color: #1c1917;
+    display: none;
+  }
+  .streak-badge.show { display: inline-block; }
+
+  .hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .hud-btn {
+    height: 32px;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+  .hud-btn:active { transform: scale(0.92); }
+  .hud-btn.rules-btn {
+    background: var(--sticky);
+    color: #422006;
+    border-color: var(--sticky-shadow);
+    box-shadow: 0 2px 0 rgba(161, 98, 7, 0.5);
+  }
+
+  .hud-meters {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .meter {
+    background: rgba(0, 0, 0, 0.36);
+    border-radius: 7px;
+    padding: 4px 7px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .meter-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: rgba(255,244,220,0.8);
+    margin-bottom: 3px;
+  }
+  .meter-track {
+    height: 6px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.28s ease, background 0.28s ease;
+  }
+  .meter-fill.sanity { background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e); width: 100%; }
+  .meter-fill.budget { background: linear-gradient(90deg, #10b981, #34d399); width: 100%; }
+
+  /* Office Distraction Props */
+  .prop-btn {
+    position: relative;
+    width: 40px;
+    height: 36px;
+    border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(20, 14, 10, 0.55);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .prop-btn:active { transform: scale(0.9); }
+  .prop-btn.phone-ringing {
+    background: #dc2626;
+    border-color: #fecaca;
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.9);
+    animation: phoneShake 0.35s infinite alternate;
+  }
+  .prop-btn.coffee-ready {
+    background: #78350f;
+    border-color: #fde68a;
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.85);
+    animation: coffeePulse 1s infinite alternate;
+  }
+  .prop-dot {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 15px;
+    height: 15px;
+    border-radius: 999px;
+    background: #fde047;
+    color: #422006;
+    font-size: 9px;
+    font-weight: 900;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0 3px;
+    border: 1px solid #78350f;
+  }
+  .prop-btn.phone-ringing .prop-dot,
+  .prop-btn.coffee-ready .prop-dot {
+    display: flex;
+  }
+  .coffee-bar {
+    position: absolute;
+    bottom: 2px;
+    left: 4px;
+    right: 4px;
+    height: 3px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .coffee-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: #fbbf24;
+    transition: width 0.25s ease;
+  }
+
+  @keyframes phoneShake {
+    0% { transform: rotate(-7deg) scale(1.04); }
+    100% { transform: rotate(7deg) scale(1.08); }
+  }
+  @keyframes coffeePulse {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.07); }
+  }
+
+  /* Green Desk Blotter Mat Area */
+  .desk-stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 14px 8px;
+    touch-action: none;
+    overflow: hidden;
+  }
+
+  .desk-mat {
+    position: absolute;
+    inset: 6px 10px;
+    background:
+      radial-gradient(circle at 50% 45%, rgba(255,255,255,0.06), transparent 70%),
+      var(--mat-green);
+    border: 3px solid var(--mat-border);
+    border-radius: 16px;
+    box-shadow: inset 0 2px 12px rgba(0,0,0,0.45), 0 4px 10px rgba(0,0,0,0.3);
+    pointer-events: none;
+  }
+  .desk-mat::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1px dashed rgba(255, 240, 200, 0.14);
+    border-radius: 11px;
+  }
+
+  .focus-aura {
+    position: absolute;
+    inset: 4px 8px;
+    border-radius: 18px;
+    border: 2px solid #fbbf24;
+    box-shadow: inset 0 0 26px rgba(251, 191, 36, 0.35), 0 0 18px rgba(251, 191, 36, 0.45);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .focus-aura.active { opacity: 1; }
+
+  /* Background stack card */
+  .stack-shadow {
+    position: absolute;
+    width: calc(100% - 36px);
+    max-width: 440px;
+    height: calc(100% - 28px);
+    max-height: 460px;
+    background: var(--manila-dark);
+    border-radius: 14px;
+    border: 1px solid #b59d6a;
+    transform: rotate(2.2deg) translate(4px, 5px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.32);
+    pointer-events: none;
+  }
+
+  /* Active Claim Folder Card */
+  .claim-card {
+    position: relative;
+    width: calc(100% - 14px);
+    max-width: 446px;
+    max-height: 100%;
+    height: 100%;
+    background: var(--manila);
+    border: 1.5px solid #bfa46b;
+    border-radius: 14px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.6);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    touch-action: none;
+    will-change: transform, opacity;
+    cursor: grab;
+    z-index: 2;
+  }
+  .claim-card:active { cursor: grabbing; }
+  .claim-card.sliding-in {
+    animation: cardSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes cardSlideIn {
+    0% { transform: translateY(42px) scale(0.95) rotate(-3deg); opacity: 0; }
+    100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .screen-shake {
+    animation: deskShake 0.22s ease;
+  }
+  @keyframes deskShake {
+    0% { transform: translate(0, 0); }
+    20% { transform: translate(-4px, 3px); }
+    45% { transform: translate(4px, -2px); }
+    70% { transform: translate(-3px, 2px); }
+    100% { transform: translate(0, 0); }
+  }
+
+  .folder-tab {
+    background: linear-gradient(180deg, #e7d4a5 0%, #dec791 100%);
+    padding: 7px 12px 6px;
+    border-bottom: 1.5px solid #c3a96f;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .claim-no {
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #4f3d1c;
+    letter-spacing: 0.04em;
+  }
+  .policy-chip {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #3d2e14;
+    color: #fef3c7;
+  }
+  .policy-chip.auto { background: #1e3a8a; color: #dbeafe; }
+  .policy-chip.home { background: #14532d; color: #dcfce7; }
+  .policy-chip.rec { background: #7c2d12; color: #ffedd5; }
+
+  .paper-sheet {
+    flex: 1;
+    min-height: 0;
+    margin: 7px;
+    background: var(--paper);
+    border: 1px solid #d9cfb8;
+    border-radius: 8px;
+    padding: 10px 12px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    position: relative;
+  }
+
+  .claim-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1.5px dashed #d6ccba;
+    padding-bottom: 6px;
+  }
+  .claimant-label {
+    font-family: 'Courier Prime', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #7c7262;
+    letter-spacing: 0.06em;
+  }
+  .claimant-name {
+    font-size: 16px;
+    font-weight: 800;
+    color: #18181b;
+    line-height: 1.15;
+  }
+  .payout-box {
+    text-align: right;
+    flex-shrink: 0;
+    background: #fef9c3;
+    border: 1px solid #eab308;
+    border-radius: 7px;
+    padding: 3px 8px;
+  }
+  .payout-label {
+    font-size: 8px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #854d0e;
+    letter-spacing: 0.05em;
+  }
+  .payout-amount {
+    font-family: 'Courier Prime', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1c1917;
+  }
+
+  /* Policy Metadata Grid */
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+  }
+  .meta-cell {
+    background: #f5f1e6;
+    border: 1px solid #e2dac6;
+    border-radius: 6px;
+    padding: 4px 7px;
+  }
+  .meta-key {
+    font-size: 8.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #756b5a;
+    letter-spacing: 0.04em;
+  }
+  .meta-val {
+    font-weight: 700;
+    color: #1e2124;
+    line-height: 1.25;
+    margin-top: 1px;
+  }
+  .meta-val.flag-warn {
+    color: #b91c1c;
+    background: rgba(254, 202, 202, 0.45);
+    padding: 0 3px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .meta-val.flag-ok {
+    color: #15803d;
+  }
+
+  /* Peril Statement Box */
+  .peril-box {
+    background: #fffdf0;
+    border-left: 4px solid #b45309;
+    border-radius: 4px 8px 8px 4px;
+    padding: 8px 10px;
+    box-shadow: inset 0 0 0 1px #ece2c6;
+  }
+  .peril-label {
+    font-family: 'Courier Prime', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #92400e;
+    letter-spacing: 0.06em;
+    margin-bottom: 3px;
+  }
+  .peril-text {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.38;
+    color: #1c1917;
+  }
+
+  /* Inspector Fine Print Clue */
+  .clue-note {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    line-height: 1.32;
+    color: #334155;
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+  }
+  .clue-icon { flex-shrink: 0; font-size: 13px; }
+
+  /* Signature Line */
+  .sig-area {
+    margin-top: auto;
+    padding-top: 6px;
+    border-top: 1px solid #e5dcc6;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sig-line-wrap {
+    flex: 1;
+    border-bottom: 1.5px solid #44403c;
+    padding-bottom: 2px;
+    min-height: 30px;
+    display: flex;
+    align-items: flex-end;
+  }
+  .sig-text {
+    font-family: 'Caveat', cursive;
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1;
+    color: #1e293b;
+  }
+  .sig-text.crayon {
+    color: #e11d48;
+    transform: rotate(-2.5deg) skewX(-6deg);
+    letter-spacing: 0.03em;
+    text-shadow: 0.8px 0.8px 0 rgba(225, 29, 72, 0.25);
+  }
+  .sig-text.shaky {
+    color: #334155;
+    font-family: 'Courier Prime', monospace;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    transform: rotate(2deg);
+  }
+  .sig-text.mismatch {
+    color: #7c3aed;
+    transform: rotate(-1deg);
+  }
+  .sig-text.missing {
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    font-style: italic;
+    color: #b91c1c;
+    font-weight: 700;
+  }
+  .sig-tag {
+    font-family: 'Courier Prime', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    color: #6b7280;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* Drag Preview Badge */
+  .drag-stamp {
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-12deg) scale(0.9);
+    font-family: 'Oswald', sans-serif;
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 6px 18px;
+    border: 5px solid;
+    border-radius: 10px;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 10;
+    background: rgba(255, 253, 245, 0.88);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    transition: opacity 0.05s linear;
+  }
+  .drag-stamp.approve { color: var(--approve); border-color: var(--approve); }
+  .drag-stamp.deny { color: var(--deny); border-color: var(--deny); transform: translate(-50%, -50%) rotate(12deg) scale(0.9); }
+  .drag-stamp.fraud { color: var(--fraud); border-color: var(--fraud); transform: translate(-50%, -50%) rotate(-4deg) scale(0.9); }
+
+  /* Slammed Ink Stamp */
+  .slammed-stamp {
+    position: absolute;
+    top: 44%;
+    left: 50%;
+    font-family: 'Oswald', sans-serif;
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 8px 22px;
+    border: 6px solid;
+    border-radius: 12px;
+    pointer-events: none;
+    z-index: 20;
+    background: rgba(255, 253, 245, 0.72);
+    mix-blend-mode: multiply;
+    opacity: 0;
+  }
+  .slammed-stamp.show {
+    animation: stampSlam 0.24s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+  }
+  .slammed-stamp.approve { color: var(--approve); border-color: var(--approve); --r: -14deg; }
+  .slammed-stamp.deny { color: var(--deny); border-color: var(--deny); --r: 13deg; }
+  .slammed-stamp.fraud { color: var(--fraud); border-color: var(--fraud); --r: -6deg; }
+  @keyframes stampSlam {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(2.1) rotate(var(--r)); }
+    65% { opacity: 0.96; transform: translate(-50%, -50%) scale(0.92) rotate(var(--r)); }
+    100% { opacity: 0.93; transform: translate(-50%, -50%) scale(1) rotate(var(--r)); }
+  }
+
+  /* Verdict Feedback Toast Overlay */
+  .verdict-banner {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 10px;
+    background: rgba(24, 24, 27, 0.94);
+    color: #fff;
+    border-radius: 12px;
+    padding: 10px 13px;
+    z-index: 30;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+    border-left: 5px solid #22c55e;
+    display: none;
+    cursor: pointer;
+    animation: verdictPop 0.18s ease-out;
+  }
+  .verdict-banner.show { display: block; }
+  .verdict-banner.wrong { border-left-color: #ef4444; }
+  .verdict-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 3px;
+  }
+  .verdict-top.ok { color: #86efac; }
+  .verdict-top.bad { color: #fca5a5; }
+  .verdict-msg {
+    font-size: 12.5px;
+    line-height: 1.32;
+    color: #f4f4f5;
+  }
+  @keyframes verdictPop {
+    0% { transform: translateY(14px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+
+  /* Bottom Rubber Stamp Control Bar */
+  .controls-bar {
+    padding: 8px 12px 12px;
+    display: grid;
+    grid-template-columns: 1fr 0.92fr 1fr;
+    gap: 9px;
+    background: linear-gradient(0deg, rgba(22, 13, 8, 0.85) 0%, rgba(22, 13, 8, 0.45) 100%);
+    border-top: 1px solid rgba(255, 225, 175, 0.16);
+    flex-shrink: 0;
+  }
+
+  .stamp-btn {
+    border: none;
+    border-radius: 13px;
+    padding: 11px 6px 10px;
+    color: #fff;
+    font-family: 'Oswald', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.45), 0 8px 16px rgba(0,0,0,0.3);
+    transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+  }
+  .stamp-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 rgba(0,0,0,0.45);
+  }
+  .stamp-btn.deny {
+    background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+    border: 1px solid #fca5a5;
+  }
+  .stamp-btn.fraud {
+    background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+    border: 1px solid #fde68a;
+  }
+  .stamp-btn.approve {
+    background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+    border: 1px solid #86efac;
+  }
+  .stamp-hint {
+    font-family: 'Inter', sans-serif;
+    font-size: 9.5px;
+    font-weight: 700;
+    opacity: 0.9;
+    letter-spacing: 0.03em;
+  }
+
+  /* === STICKY NOTE RULE CHECK DRAWER === */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 8, 5, 0.62);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .sticky-drawer {
+    width: 100%;
+    max-width: 390px;
+    background: var(--sticky);
+    border: 1px solid #d4a60a;
+    border-radius: 4px 14px 14px 14px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.45), inset 0 12px 0 rgba(234, 179, 8, 0.35);
+    padding: 20px 18px 16px;
+    position: relative;
+    transform: rotate(-0.8deg);
+    color: #422006;
+  }
+  .sticky-pin {
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 35%, #f87171, #b91c1c);
+    box-shadow: 0 3px 5px rgba(0,0,0,0.35);
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .sticky-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .rule-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .rule-item {
+    background: rgba(255, 255, 255, 0.55);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    line-height: 1.35;
+    border-left: 4px solid #422006;
+  }
+  .rule-item.approve { border-left-color: var(--approve); }
+  .rule-item.deny { border-left-color: var(--deny); }
+  .rule-item.fraud { border-left-color: var(--fraud); }
+  .rule-item strong {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 1px;
+  }
+  .drawer-close {
+    width: 100%;
+    border: none;
+    background: #422006;
+    color: #fef9c3;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 10px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+
+  /* === MINI TOAST (Phone / Coffee / Copy) === */
+  .office-toast {
+    position: fixed;
+    top: calc(var(--safe-top) + 12px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    background: rgba(20, 20, 23, 0.94);
+    color: #fff;
+    padding: 9px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    z-index: 80;
+    max-width: calc(100% - 28px);
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+  .office-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* === REVIEW SCREEN === */
+  .review-screen {
+    justify-content: center;
+    padding: 16px;
+    overflow-y: auto;
+  }
+  .review-card {
+    background: var(--paper);
+    border: 2px solid #cbb37e;
+    border-radius: 14px;
+    padding: 18px 16px;
+    box-shadow: 0 18px 42px rgba(0,0,0,0.48);
+    position: relative;
+  }
+  .review-header {
+    text-align: center;
+    border-bottom: 2px dashed #d6ccba;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .review-kicker {
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #7c6239;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .review-rank {
+    font-family: 'Oswald', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: #18181b;
+    margin: 4px 0 2px;
+    text-transform: uppercase;
+  }
+  .review-reason {
+    font-size: 12px;
+    font-weight: 700;
+    color: #b45309;
+  }
+  .boss-quote {
+    background: #fef9c3;
+    border-left: 4px solid #ca8a04;
+    padding: 9px 12px;
+    border-radius: 0 8px 8px 0;
+    font-size: 12.5px;
+    font-style: italic;
+    color: #422006;
+    line-height: 1.38;
+    margin-bottom: 12px;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .stat-box {
+    background: #f5f1e6;
+    border: 1px solid #e2dac6;
+    border-radius: 9px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'Courier Prime', monospace;
+    font-size: 19px;
+    font-weight: 700;
+    color: #18181b;
+  }
+  .stat-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #6b6356;
+    margin-top: 2px;
+  }
+  .review-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .btn-primary, .btn-secondary, .btn-copy {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+  }
+  .btn-primary:active, .btn-secondary:active, .btn-copy:active { transform: scale(0.96); }
+  .btn-primary {
+    background: var(--approve);
+    color: #fff;
+    grid-column: span 2;
+    font-size: 14px;
+  }
+  .btn-copy {
+    background: #f59e0b;
+    color: #1c1917;
+  }
+  .btn-secondary {
+    background: #e7e0d0;
+    color: #292524;
+  }
+
+  /* Simple particle burst container */
+  .burst-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    animation: particleFly 0.55s ease-out forwards;
+  }
+  @keyframes particleFly {
+    0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(0.2) rotate(var(--rot)); opacity: 0; }
+  }
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e293b">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+</head>
+<body>
+<div class="desk-bg"></div>
+<div class="burst-layer" id="burstLayer"></div>
+<div class="office-toast" id="officeToast"></div>
+<div class="boss-popup" id="bossPopup"><div class="boss-popup-head" id="bossPopupHead"></div><div class="boss-popup-text" id="bossPopupText"></div></div>
+
+<div class="app-shell">
+  <!-- ================= TITLE SCREEN ================= -->
+  <section class="screen title-screen active" id="titleScreen">
+    <div>
+      <div class="title-topbar">
+        <div class="agency-badge">Midwest Mutual · Desk #4</div>
+        <button class="icon-btn" id="titleMuteBtn" aria-label="Toggle Sound" title="Toggle Sound">🔊</button>
+      </div>
+
+      <div class="hero-folder">
+        <div class="hero-title-wrap">
+          <div>
+            <span class="stamp-logo approve">Approved</span>
+            <span class="stamp-logo deny">Denied</span>
+          </div>
+          <div class="hero-sub">Claims Desk Chaos</div>
+          <p class="hero-tagline">Small-town Midwest insurance, wildly unhinged perils, one caffeinated clerk. Swipe or tap the stamps before your sanity melts.</p>
+        </div>
+      </div>
+
+      <div class="agent-picker">
+        <div class="agent-picker-label">
+          <span>Choose Your Agent</span>
+          <span id="bossIntroTag">Bosses: Will &amp; Brenda</span>
+        </div>
+        <div class="agent-row" id="agentRow"></div>
+      </div>
+
+      <div class="shift-grid" id="shiftGrid">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <div class="title-footer">
+      <div class="best-pill" id="overallBestPill">High Score: 0</div>
+      <div>Swipe: ← Deny · ↑ Fraud · → Approve</div>
+    </div>
+  </section>
+
+  <!-- ================= GAME SCREEN ================= -->
+  <section class="screen game-screen" id="gameScreen">
+    <header class="hud-bar">
+      <div class="hud-row-top">
+        <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+          <button class="hud-btn" id="homeBtn" title="Back to Menu" aria-label="Menu">←</button>
+          <div class="hud-shift-pill" id="hudShiftPill">Day 1 · 1/8</div>
+        </div>
+        <div class="hud-score-wrap">
+          <span id="hudScore">0</span>
+          <span class="streak-badge" id="streakBadge">🔥 3x</span>
+        </div>
+        <div class="hud-actions">
+          <button class="hud-btn rules-btn" id="rulesBtn">📌 Rules</button>
+          <button class="hud-btn" id="gameMuteBtn" aria-label="Toggle Sound">🔊</button>
+        </div>
+      </div>
+
+      <div class="hud-meters">
+        <div class="meter">
+          <div class="meter-label"><span>Sanity</span><span id="sanityVal">100%</span></div>
+          <div class="meter-track"><div class="meter-fill sanity" id="sanityFill"></div></div>
+        </div>
+        <div class="meter">
+          <div class="meter-label"><span>Budget</span><span id="budgetVal">$45k</span></div>
+          <div class="meter-track"><div class="meter-fill budget" id="budgetFill"></div></div>
+        </div>
+        <button class="prop-btn" id="phoneBtn" title="Answer Desk Phone" aria-label="Desk Phone">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg>
+          <span class="prop-dot" id="phoneTimer">!</span>
+        </button>
+        <button class="prop-btn" id="coffeeBtn" title="Drink Coffee" aria-label="Coffee Mug">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+            <line x1="6" y1="2" x2="6" y2="4"/>
+            <line x1="10" y1="2" x2="10" y2="4"/>
+            <line x1="14" y1="2" x2="14" y2="4"/>
+          </svg>
+          <span class="prop-dot">★</span>
+          <div class="coffee-bar"><div class="coffee-bar-fill" id="coffeeBarFill"></div></div>
+        </button>
+      </div>
+    </header>
+
+    <main class="desk-stage" id="deskStage">
+      <div class="desk-mat"></div>
+      <div class="focus-aura" id="focusAura"></div>
+      <div class="stack-shadow"></div>
+
+      <article class="claim-card" id="claimCard">
+        <div class="folder-tab">
+          <span class="claim-no" id="claimNo">CLAIM #WC-101</span>
+          <span class="folder-agent" id="claimAgent">Agent: Sheila</span>
+          <span class="policy-chip auto" id="policyChip">Auto</span>
+        </div>
+
+        <div class="paper-sheet" id="paperSheet">
+          <div class="claim-header">
+            <div>
+              <div class="claimant-label">Claimant</div>
+              <div class="claimant-name" id="claimantName">Dale Kowalski</div>
+            </div>
+            <div class="payout-box">
+              <div class="payout-label">Est. Payout</div>
+              <div class="payout-amount" id="payoutAmount">$2,400</div>
+            </div>
+          </div>
+
+          <div class="meta-grid">
+            <div class="meta-cell">
+              <div class="meta-key">Policy Status</div>
+              <div class="meta-val" id="policyStatus">Active</div>
+            </div>
+            <div class="meta-cell">
+              <div class="meta-key">Deductible</div>
+              <div class="meta-val" id="deductibleVal">Met ($500)</div>
+            </div>
+            <div class="meta-cell">
+              <div class="meta-key">Policy Dates</div>
+              <div class="meta-val" id="policyDates">01/01–12/31/26</div>
+            </div>
+            <div class="meta-cell">
+              <div class="meta-key">Incident Date</div>
+              <div class="meta-val" id="incidentDate">12/14/2026</div>
+            </div>
+          </div>
+
+          <div class="peril-box">
+            <div class="peril-label">Reported Peril</div>
+            <div class="peril-text" id="perilText"></div>
+          </div>
+
+          <div class="clue-note">
+            <span class="clue-icon">📎</span>
+            <span id="clueText"></span>
+          </div>
+
+          <div class="sig-area">
+            <div class="sig-line-wrap">
+              <span class="sig-text" id="sigText">Dale Kowalski</span>
+            </div>
+            <div class="sig-tag">Signature</div>
+          </div>
+        </div>
+
+        <div class="drag-stamp approve" id="dragApprove">APPROVE</div>
+        <div class="drag-stamp deny" id="dragDeny">DENY</div>
+        <div class="drag-stamp fraud" id="dragFraud">FRAUD!</div>
+        <div class="slammed-stamp" id="slammedStamp">APPROVED</div>
+      </article>
+
+      <div class="verdict-banner" id="verdictBanner">
+        <div class="verdict-top" id="verdictTop">
+          <span id="verdictTitle">NICE CALL</span>
+          <span id="verdictDelta">+150 pts</span>
+        </div>
+        <div class="verdict-msg" id="verdictMsg"></div>
+      </div>
+    </main>
+
+    <footer class="controls-bar">
+      <button class="stamp-btn deny" id="btnDeny">
+        <span>DENY</span>
+        <span class="stamp-hint">← Swipe Left</span>
+      </button>
+      <button class="stamp-btn fraud" id="btnFraud">
+        <span>FRAUD!</span>
+        <span class="stamp-hint">↑ Swipe Up</span>
+      </button>
+      <button class="stamp-btn approve" id="btnApprove">
+        <span>APPROVE</span>
+        <span class="stamp-hint">Swipe Right →</span>
+      </button>
+    </footer>
+  </section>
+
+  <!-- ================= REVIEW SCREEN ================= -->
+  <section class="screen review-screen" id="reviewScreen">
+    <div class="review-card">
+      <div class="review-header">
+        <div class="review-kicker" id="reviewShiftLabel">End of Shift Review</div>
+        <div class="review-rank" id="reviewRank">Certified Chaos Wrangler</div>
+        <div class="review-reason" id="reviewReason">Shift Complete!</div>
+      </div>
+
+      <div class="boss-quote" id="bossQuote"></div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="statScore">0</div>
+          <div class="stat-lbl">Score</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statAccuracy">0%</div>
+          <div class="stat-lbl">Accuracy</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statProcessed">0</div>
+          <div class="stat-lbl">Claims Done</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statFraud">0</div>
+          <div class="stat-lbl">Fraud Caught</div>
+        </div>
+        <div class="stat-box" style="grid-column: span 2;">
+          <div class="stat-val" id="statPaidOut">$0</div>
+          <div class="stat-lbl" id="statBudgetSub">Total Paid Out</div>
+        </div>
+      </div>
+
+      <div class="review-actions">
+        <button class="btn-primary" id="nextShiftBtn">Next Shift →</button>
+        <button class="btn-copy" id="copyScoreBtn">📋 Copy Score</button>
+        <button class="btn-secondary" id="reviewMenuBtn">Desk Menu</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ================= RULES STICKY NOTE MODAL ================= -->
+<div class="modal-backdrop" id="rulesModal">
+  <div class="sticky-drawer">
+    <div class="sticky-pin"></div>
+    <h2 class="sticky-title">
+      <span id="rulesDrawerTitle">Today's Policy Rules</span>
+      <span style="font-size:12px;font-family:'Courier Prime',monospace;">Desk #4</span>
+    </h2>
+    <div class="rule-list" id="ruleList"></div>
+    <div class="sticky-boss-sig" id="stickyBossSig">— Will, Branch Manager</div>
+    <button class="drawer-close" id="closeRulesBtn">Got it, back to the stamp pad</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     34 UNIQUE, WILDLY UNHINGED, PG-13 HILARIOUS CLAIMS
+     Clear game-logic clues matching the pinned Policy Rules.
+     ========================================================= */
+  const CLAIMS_DB = [
+    // --- APPROVE (11 weird freak accidents with valid policies & deductibles met) ---
+    {
+      id: 1, no: 'WC-104', claimant: 'Gordy Halvorsen', type: 'Home', amount: 3800,
+      status: 'Active', statusFlag: 'ok', policyDates: '01/01–12/31/26', incidentDate: '12/08/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'A 300-lb buck broke into the garage, made eye contact with a mirror, and kickboxed straight through the laundry room wall.',
+      clue: 'Sheriff Deputy wrote: "Mirrors were unprovoked. Buck wore no shoes. Valid wildlife intrusion."',
+      sig: 'Gordy Halvorsen', sigStyle: 'normal',
+      answer: 'approve', rule: 'Covered Freak Accident',
+      verdict: 'Wildlife vs. ego in the laundry room. Valid policy — pay the man.'
+    },
+    {
+      id: 2, no: 'WC-109', claimant: 'Tammy Jo Kowalski', type: 'Farm/Boat/Rec', amount: 4650,
+      status: 'Active', statusFlag: 'ok', policyDates: '03/01–03/01/27', incidentDate: '11/22/2026',
+      deductible: 'Met ($250)', dedFlag: 'ok',
+      peril: 'A spiteful raccoon reportedly hotwired a zero-turn lawnmower and drove it straight into the neighbor\'s pontoon trailer.',
+      clue: 'Trail cam confirms raccoon wore a tiny look of revenge. Zero human negligence noted.',
+      sig: 'Tammy Jo Kowalski', sigStyle: 'normal',
+      answer: 'approve', rule: 'Covered Freak Accident',
+      verdict: 'Verified furry vandalism on trail cam. Approved before it unionizes.'
+    },
+    {
+      id: 3, no: 'WC-115', claimant: 'Dennis "Cheese" Novak', type: 'Auto', amount: 2150,
+      status: 'Active', statusFlag: 'ok', policyDates: '05/01–05/01/27', incidentDate: '10/30/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Windstorm lifted a fiberglass Paul Bunyan statue off a bait shop roof and folded it neatly onto the hood of a 2018 Buick.',
+      clue: 'National Weather Service confirmed 68 mph gusts. Paul\'s foam axe is still pinned in the grille.',
+      sig: 'Dennis Novak', sigStyle: 'normal',
+      answer: 'approve', rule: 'Covered Freak Accident',
+      verdict: 'Falling folklore figure during a windstorm. Classic Midwest approval.'
+    },
+    {
+      id: 4, no: 'WC-121', claimant: 'Barb Lindholm', type: 'Home', amount: 3100,
+      status: 'Active', statusFlag: 'ok', policyDates: '01/15–01/15/27', incidentDate: '11/04/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'An escaped rodeo llama mistook the patio hot tub cover for a trampoline and fell straight into 102°F lavender bubble water.',
+      clue: 'Owner of the llama apologized with a ham. Active comprehensive rider covers errant livestock.',
+      sig: 'Barb Lindholm', sigStyle: 'normal',
+      answer: 'approve', rule: 'Covered Freak Accident',
+      verdict: 'Hot tub llama is covered under Comprehensive Livestock Chaos.'
+    },
+    {
+      id: 5, no: 'WC-128', claimant: 'Earl "Sarge" Gunderson', type: 'Farm/Boat/Rec', amount: 2900,
+      status: 'Active', statusFlag: 'ok', policyDates: '04/01–04/01/27', incidentDate: '09/18/2026',
+      deductible: 'Met ($250)', dedFlag: 'ok',
+      peril: 'A bald eagle dropped a 9-lb half-eaten carp through the skylight of the ice shanty, shattering the solar panel and beer fridge.',
+      clue: 'Feathers and fish scales documented by conservation warden. Deductible paid in quarters.',
+      sig: 'Earl Gunderson', sigStyle: 'normal',
+      answer: 'approve', rule: 'Covered Freak Accident',
+      verdict: 'Air-dropped carp counts as Act of Nature (and mildly impressive).'
+    },
+    {
+      id: 6, no: 'WC-134', claimant: 'Patti Sue Bjerke', type: 'Auto', amount: 1850,
+      status: 'Active', statusFlag: 'ok', policyDates: '02/01–02/01/27', incidentDate: '12/02/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Two battling sandhill cranes got tangled in the roof rack kayak straps and redecorated the windshield like a modern art finale.',
+      clue: 'Dashcam backs every word. Policy includes glass & avian mayhem coverage.',
+      sig: 'Patti Sue Bjerke', sigStyle: 'normal',
+      answer: 'approve', rule: 'Covered Freak Accident',
+      verdict: 'Confirmed dashcam crane brawl. Auto glass team is already sighing.'
+    },
+    {
+      id: 7, no: 'WC-140', claimant: 'Wayne "Brats" Zielinski', type: 'Home', amount: 5200,
+      status: 'Active', statusFlag: 'ok', policyDates: '06/01–06/01/27', incidentDate: '11/28/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'A stray lightning bolt hit the backyard weathervane, jumped to the beer-can wind chimes, and welded the screen door shut.',
+      clue: 'Fire dept inspected charring. Surge protector sacrificed itself like a brave little toaster.',
+      sig: 'Wayne Zielinski', sigStyle: 'normal',
+      answer: 'approve', rule: 'Covered Freak Accident',
+      verdict: 'Lightning + aluminum craftwork = real covered surge claim.'
+    },
+    {
+      id: 8, no: 'WC-147', claimant: 'Marge O\'Malley', type: 'Farm/Boat/Rec', amount: 1950,
+      status: 'Active', statusFlag: 'ok', policyDates: '01/01–12/31/26', incidentDate: '10/11/2026',
+      deductible: 'Met ($250)', dedFlag: 'ok',
+      peril: 'An enthusiastic bear climbed onto the pontoon bimini top for a discarded glazed cruller and pancaked the entire canvas frame.',
+      clue: 'Paw prints on the cooler. Cruller remains missing. Police call it "a clean heist."',
+      sig: 'Marge O\'Malley', sigStyle: 'normal',
+      answer: 'approve', rule: 'Covered Freak Accident',
+      verdict: 'Bear vs. cruller. Policy is spotless. Approved!'
+    },
+    {
+      id: 9, no: 'WC-153', claimant: 'Cletus Vanderslice', type: 'Auto', amount: 2700,
+      status: 'Active', statusFlag: 'ok', policyDates: '07/01–07/01/27', incidentDate: '12/11/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'A runaway wheel of aged cheddar rolled off a county fair float, bounced down Main Street, and caved in the driver\'s side door.',
+      clue: 'County Fair Committee issued an official cheese apology letter and witness report.',
+      sig: 'Cletus Vanderslice', sigStyle: 'normal',
+      answer: 'approve', rule: 'Covered Freak Accident',
+      verdict: 'Sharp cheddar dent verified by the Fair Committee. Paid!'
+    },
+    {
+      id: 10, no: 'WC-159', claimant: 'Linda Jo Sorenson', type: 'Home', amount: 4100,
+      status: 'Active', statusFlag: 'ok', policyDates: '03/15–03/15/27', incidentDate: '12/05/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'A beaver gnawed through an ornamental willow tree, accidentally felling it straight onto the shed holding three snowblowers.',
+      clue: 'Photo shows tree chewed into a textbook pencil tip. Beaver fled toward the crick.',
+      sig: 'Linda Jo Sorenson', sigStyle: 'normal',
+      answer: 'approve', rule: 'Covered Freak Accident',
+      verdict: 'Certified beaver engineering failure. Shed coverage approved.'
+    },
+    {
+      id: 11, no: 'WC-164', claimant: 'Ronnie "Curd" Grabowski', type: 'Auto', amount: 1620,
+      status: 'Active', statusFlag: 'ok', policyDates: '08/01–08/01/27', incidentDate: '11/17/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'A hawk dropped a frozen squirrel during a turn, cracking the sunroof of a parked Subaru like a walnut.',
+      clue: 'Dashcam caught the silhouette. Veterinarian confirmed squirrel just looked mildly offended.',
+      sig: 'Ronnie Grabowski', sigStyle: 'normal',
+      answer: 'approve', rule: 'Covered Freak Accident',
+      verdict: 'Sky-squirrel glass damage is covered. Glad the squirrel walked it off.'
+    },
+
+    // --- DENY (11 expired policies, non-covered "emotional" losses, or unmet deductibles) ---
+    {
+      id: 12, no: 'WC-201', claimant: 'Vern "Walleye" Schultz', type: 'Farm/Boat/Rec', amount: 8900,
+      status: 'Active', statusFlag: 'ok', policyDates: '01/01–12/31/26', incidentDate: '10/08/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Insists his boat was "emotionally totaled" after a flock of furious Canada geese seized control of the dock and hissed at his cooler.',
+      clue: 'Inspection found zero dents, scratches, or water damage—only hurt pride and goose feathers.',
+      sig: 'Vern Schultz', sigStyle: 'normal',
+      answer: 'deny', rule: 'No Actual Damage',
+      verdict: 'We insure fiberglass, Vern, not bruised egos from feathered jerks.'
+    },
+    {
+      id: 13, no: 'WC-206', claimant: 'Kyle "Full Send" Miller', type: 'Auto', amount: 6400,
+      status: 'EXPIRED', statusFlag: 'warn', policyDates: '01/01–10/31/26', incidentDate: '12/03/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Slid his lifted pickup sideways into a giant fiberglass muskie statue outside the bowling alley while trying to "drift on slush."',
+      clue: 'Policy expired 33 days BEFORE incident. Claimant wrote "time is a social construct" on the envelope.',
+      sig: 'Kyle Miller', sigStyle: 'normal',
+      answer: 'deny', rule: 'Expired Policy',
+      verdict: 'Expired over a month ago. The giant muskie demands cash upfront.'
+    },
+    {
+      id: 14, no: 'WC-211', claimant: 'Sherry Butterfield', type: 'Home', amount: 4200,
+      status: 'Active', statusFlag: 'ok', policyDates: '02/01–02/01/27', incidentDate: '11/19/2026',
+      deductible: 'UNPAID ($1,000)', dedFlag: 'warn',
+      peril: 'A swarm of feral turkeys pecked every vinyl siding panel off the south wall because they hated their own reflections.',
+      clue: 'Policy is valid, but claimant refused to pay the $1,000 deductible and offered "two jars of mystery relish."',
+      sig: 'Sherry Butterfield', sigStyle: 'normal',
+      answer: 'deny', rule: 'Deductible Unmet',
+      verdict: 'No deductible, no payout. Relish is not legal tender here.'
+    },
+    {
+      id: 15, no: 'WC-218', claimant: 'Travis "Mullet" Berg', type: 'Farm/Boat/Rec', amount: 5300,
+      status: 'EXPIRED', statusFlag: 'warn', policyDates: '05/01–09/30/26', incidentDate: '11/11/2026',
+      deductible: 'Met ($250)', dedFlag: 'ok',
+      peril: 'Tried to pull a sunken ice auger out of the marsh with a winch tied to a rotten birch tree. The tree won Round 1 and Round 2.',
+      clue: 'Seasonal policy lapsed September 30. Branch still sticking through the tarp.',
+      sig: 'Travis Berg', sigStyle: 'normal',
+      answer: 'deny', rule: 'Expired Policy',
+      verdict: 'Seasonal coverage ended in September. Denied by calendar law.'
+    },
+    {
+      id: 16, no: 'WC-224', claimant: 'Darlene Hotdish', type: 'Home', amount: 1150,
+      status: 'Active', statusFlag: 'ok', policyDates: '01/01–12/31/26', incidentDate: '12/09/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Claims her basement chest freezer is "haunted with bad vibes" ever since the Vikings beat the Packers and she lost her lucky spatula.',
+      clue: 'Freezer cools to a crisp -4°F. No mechanical failure or physical loss reported.',
+      sig: 'Darlene Hotdish', sigStyle: 'normal',
+      answer: 'deny', rule: 'No Actual Damage',
+      verdict: 'Football heartbreak and spooky vibes are explicitly excluded.'
+    },
+    {
+      id: 17, no: 'WC-230', claimant: 'Chadwick "Vroom" Olson', type: 'Auto', amount: 7200,
+      status: 'EXPIRED', statusFlag: 'warn', policyDates: '03/01–11/01/26', incidentDate: '11/29/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Parked on a frozen boat ramp to "check how thick the ice sounded" by bouncing on the bumper. Truck is now a submarine.',
+      clue: 'Auto policy lapsed 28 days prior. Also no "Amphibious Confidence" rider.',
+      sig: 'Chadwick Olson', sigStyle: 'normal',
+      answer: 'deny', rule: 'Expired Policy',
+      verdict: 'Lapsed policy + submarine truck = hard nope.'
+    },
+    {
+      id: 18, no: 'WC-235', claimant: 'Wanda Jean Kowalczyk', type: 'Home', amount: 2400,
+      status: 'Active', statusFlag: 'ok', policyDates: '04/01–04/01/27', incidentDate: '12/01/2026',
+      deductible: 'UNPAID ($750)', dedFlag: 'warn',
+      peril: 'A neighborhood goat ate an entire row of heirloom porch cushions and then burped out the brass zipper on the welcome mat.',
+      clue: 'Policy active, damage real, but deductible unpaid. Claimant scribbled "take it out of karma."',
+      sig: 'Wanda Jean Kowalczyk', sigStyle: 'normal',
+      answer: 'deny', rule: 'Deductible Unmet',
+      verdict: 'Karma doesn\'t clear our accounting ledger. Deductible unmet.'
+    },
+    {
+      id: 19, no: 'WC-242', claimant: 'Bret "Scooter" Jensen', type: 'Farm/Boat/Rec', amount: 3400,
+      status: 'EXPIRED', statusFlag: 'warn', policyDates: '06/01–10/15/26', incidentDate: '12/12/2026',
+      deductible: 'Met ($250)', dedFlag: 'ok',
+      peril: 'A rogue gust of wind blew his inflatable yard Santa off the roof and straight into the neighbor\'s running woodchipper.',
+      clue: 'Policy expired October 15. Confetti snow lasted for three county blocks.',
+      sig: 'Bret Jensen', sigStyle: 'normal',
+      answer: 'deny', rule: 'Expired Policy',
+      verdict: 'Rip Inflatable Santa, but the policy expired two months ago.'
+    },
+    {
+      id: 20, no: 'WC-249', claimant: 'Duane "Moose" Peterson', type: 'Home', amount: 980,
+      status: 'Active', statusFlag: 'ok', policyDates: '01/01–12/31/26', incidentDate: '11/14/2026',
+      deductible: 'UNPAID ($500)', dedFlag: 'warn',
+      peril: 'Squirrels chewed the power cord off his inflatable singing trout while it was playing "Don\'t Worry, Be Happy" on loop.',
+      clue: 'Deductible is $500 and unpaid; total loss is also mostly a favor to the neighbors.',
+      sig: 'Duane Peterson', sigStyle: 'normal',
+      answer: 'deny', rule: 'Deductible Unmet',
+      verdict: 'Deductible unpaid — plus the squirrels deserve a medal.'
+    },
+    {
+      id: 21, no: 'WC-256', claimant: 'Judy "Bingo" Larson', type: 'Auto', amount: 3100,
+      status: 'Active', statusFlag: 'ok', policyDates: '01/01–12/31/26', incidentDate: '10/25/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Wants a full repaint because a parade horse "looked aggressively at her bumper" and made her minivan feel dated.',
+      clue: 'Adjuster checked under bright lights: zero scuffs, zero dents, 100% intact minivan.',
+      sig: 'Judy Larson', sigStyle: 'normal',
+      answer: 'deny', rule: 'No Actual Damage',
+      verdict: 'Hurt feelings from a judgmental horse are not a covered peril.'
+    },
+    {
+      id: 22, no: 'WC-262', claimant: 'Stan "Kielbasa" Nowak', type: 'Home', amount: 4800,
+      status: 'EXPIRED', statusFlag: 'warn', policyDates: '01/01–11/30/26', incidentDate: '12/15/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Tried to dry a pair of soaked wool hunting socks inside the microwave. Now the kitchen smells like burnt sheep and regret.',
+      clue: 'Policy expired 15 days before the Great Sock Incident.',
+      sig: 'Stan Nowak', sigStyle: 'normal',
+      answer: 'deny', rule: 'Expired Policy',
+      verdict: 'Expired policy AND microwave sheep fumes. Swiftly denied.'
+    },
+
+    // --- FRAUD (12 intentional/reckless stunts, suspiciously convenient timing, crayon/forged/missing sigs) ---
+    {
+      id: 23, no: 'WC-301', claimant: 'Randy "Gobble" Krzyzewski', type: 'Home', amount: 14200,
+      status: 'Active', statusFlag: 'ok', policyDates: '01/01–12/31/26', incidentDate: '11/26/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Attempted to deep-fry a frozen turkey inside a wooden gazebo while wearing rollerblades. Gazebo briefly achieved low-Earth orbit.',
+      clue: 'Livestreamed the entire stunt yelling "Watch this insurance payout!" before ignition.',
+      sig: 'Randy Krzyzewski', sigStyle: 'normal',
+      answer: 'fraud', rule: 'Intentional / Self-Inflicted',
+      verdict: 'Rollerblade turkey launch caught on livestream. Straight to Fraud!'
+    },
+    {
+      id: 24, no: 'WC-307', claimant: 'Bucky "Flare" Kowalski', type: 'Home', amount: 16800,
+      status: 'Active', statusFlag: 'ok', policyDates: '01/01–12/31/26', incidentDate: '12/06/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Tried to thaw a frozen septic vent using a leaf blower and a road flare. Backyard is now a federally noticeable crater.',
+      clue: 'Receipt in folder shows road flare, leaf blower, and "How to Claim a Crater" printout.',
+      sig: 'Bucky Kowalski', sigStyle: 'shaky',
+      answer: 'fraud', rule: 'Intentional / Self-Inflicted',
+      verdict: 'Leaf blower + road flare + septic vent = textbook Fraud alarm.'
+    },
+    {
+      id: 25, no: 'WC-312', claimant: 'Derrick "Torch" Vance', type: 'Home', amount: 18900,
+      status: 'NEW (9 min ago)', statusFlag: 'warn', policyDates: '12/10–12/10/27', incidentDate: '12/10/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Garage "spontaneously combusted" 9 minutes after claimant bought a propane torch, three jugs of bacon grease, and a brand-new policy.',
+      clue: 'Signed policy at 2:01 PM. Fire call logged at 2:10 PM. Bacon aroma visible from space.',
+      sig: 'Derrick Vance', sigStyle: 'normal',
+      answer: 'fraud', rule: 'Suspicious Timing',
+      verdict: 'Nine minutes between bacon grease and blaze? Reddest flag in history.'
+    },
+    {
+      id: 26, no: 'WC-319', claimant: 'Tyler "Skyhawk" Brennan', type: 'Auto', amount: 9400,
+      status: 'Active', statusFlag: 'ok', policyDates: '01/01–12/31/26', incidentDate: '10/19/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Used a camera drone to deliver a lit Roman candle to a hornet nest under the porch eaves. Hornets relocated into the minivan.',
+      clue: 'Claimant attached the 4K drone video titled "OPERATION FREEDOM 2.0 (GONE WRONG)."',
+      sig: 'Tyler Brennan', sigStyle: 'normal',
+      answer: 'fraud', rule: 'Intentional / Self-Inflicted',
+      verdict: 'Airborne fireworks vs. hornets is self-inflicted chaos. FRAUD!'
+    },
+    {
+      id: 27, no: 'WC-325', claimant: 'Skeeter "Ranch" McGraw', type: 'Farm/Boat/Rec', amount: 11200,
+      status: 'Active', statusFlag: 'ok', policyDates: '03/01–03/01/27', incidentDate: '09/27/2026',
+      deductible: 'Met ($250)', dedFlag: 'ok',
+      peril: 'Attempted to jump a lifted golf cart over an inflatable pool full of ranch dressing. Gravity won. Golf cart now smells like salad bar.',
+      clue: 'Neighbors confirmed plywood ramp was painted "SEND IT FOR $11K."',
+      sig: 'Skeeter McGraw', sigStyle: 'crayon',
+      answer: 'fraud', rule: 'Intentional + Crayon Sig',
+      verdict: 'Ranch pool jump signed in red crayon. Easy Fraud buzzer!'
+    },
+    {
+      id: 28, no: 'WC-331', claimant: 'Greg "Definitely Real" Smith', type: 'Auto', amount: 12750,
+      status: 'Active', statusFlag: 'ok', policyDates: '01/01–12/31/26', incidentDate: '11/15/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'A mysterious "invisible moose" rear-ended his 1998 sedan right after he finished filming a demolition derby rehearsal in his driveway.',
+      clue: 'Signature on form does not match the policy holder at all.',
+      sig: 'Definitely Not Greg', sigStyle: 'mismatch',
+      answer: 'fraud', rule: 'Forged Signature',
+      verdict: 'Mismatched signature AND an invisible moose? Nice try, Greg.'
+    },
+    {
+      id: 29, no: 'WC-338', claimant: 'Marcy "Glitter" Dombrowski', type: 'Home', amount: 7600,
+      status: 'Active', statusFlag: 'ok', policyDates: '02/01–02/01/27', incidentDate: '12/04/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Claims a lightning bolt hit only the 1997 TV she wanted to replace, turning the screen into a "decorative melted rectangle."',
+      clue: 'Weather report: clear sunny skies. Hammer marks neatly match the exact width of a framing hammer.',
+      sig: 'B. BUNNY', sigStyle: 'crayon',
+      answer: 'fraud', rule: 'Forged / Crayon Signature',
+      verdict: 'Sunny skies, hammer dents, and signed "B. BUNNY" in crayon.'
+    },
+    {
+      id: 30, no: 'WC-344', claimant: 'Bo "TNT" Kowalski', type: 'Farm/Boat/Rec', amount: 15400,
+      status: 'NEW (22 min ago)', statusFlag: 'warn', policyDates: '11/09–11/09/27', incidentDate: '11/09/2026',
+      deductible: 'Met ($250)', dedFlag: 'ok',
+      peril: 'Tried to blast a stubborn oak stump out of the yard using "two rolls of firecrackers and a prayer" 22 minutes after buying a policy.',
+      clue: 'Upped policy coverage limit 4x right before buying matches at the gas station.',
+      sig: 'Bo Kowalski', sigStyle: 'normal',
+      answer: 'fraud', rule: 'Suspicious Timing',
+      verdict: '22-minute policy upgrade before stump detonation. Classic Fraud!'
+    },
+    {
+      id: 31, no: 'WC-350', claimant: 'Ricky "Shady" Halpert', type: 'Auto', amount: 8300,
+      status: 'Active', statusFlag: 'ok', policyDates: '01/01–12/31/26', incidentDate: '11/23/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Reported his catalytic converter stolen by "highly trained badgers" while his car was parked inside his locked garage.',
+      clue: 'Missing signature line. Pawn shop receipt for the exact converter fell out of the folder.',
+      sig: '[BLANK — UNSIGNED]', sigStyle: 'missing',
+      answer: 'fraud', rule: 'Forged / Missing Sig',
+      verdict: 'Badger theft theory + pawn receipt + no signature. Fraud squad!'
+    },
+    {
+      id: 32, no: 'WC-357', claimant: 'Chuck "Sledge" Zielinski', type: 'Home', amount: 10900,
+      status: 'Active', statusFlag: 'ok', policyDates: '05/01–05/01/27', incidentDate: '12/13/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Claims a runaway curling stone smashed through the sliding glass door from "at least three miles away."',
+      clue: 'Signed with a literal stick figure and crayon smile. Curling stone has Chuck\'s initials taped to it.',
+      sig: 'X (My Cousin)', sigStyle: 'crayon',
+      answer: 'fraud', rule: 'Forged / Crayon Signature',
+      verdict: 'Initialed curling stone + crayon signature = instant Fraud!'
+    },
+    {
+      id: 33, no: 'WC-363', claimant: 'Mitch "Jetpack" Larson', type: 'Auto', amount: 13500,
+      status: 'Active', statusFlag: 'ok', policyDates: '04/01–04/01/27', incidentDate: '10/14/2026',
+      deductible: 'Met ($500)', dedFlag: 'ok',
+      peril: 'Strapped six leaf blowers to a riding mower to "beat the county drag strip record" and launched through his own carport.',
+      clue: 'Claimant sold tickets to neighbors for $5 a seat to watch the crash.',
+      sig: 'Mitch Larson', sigStyle: 'shaky',
+      answer: 'fraud', rule: 'Intentional / Self-Inflicted',
+      verdict: 'Selling tickets to your own carport crash is bold Fraud.'
+    },
+    {
+      id: 34, no: 'WC-370', claimant: 'Lorna "Bingo Queen" Novak', type: 'Farm/Boat/Rec', amount: 12100,
+      status: 'NEW (45 min ago)', statusFlag: 'warn', policyDates: '12/16–12/16/27', incidentDate: '12/16/2026',
+      deductible: 'Met ($250)', dedFlag: 'ok',
+      peril: 'Pontoon boat "mysteriously sank in 4 feet of water" 45 minutes after policy activation. Plug was found taped to the steering wheel.',
+      clue: 'Post-it on plug reads: "Remember to put back before photo." Oops.',
+      sig: 'Lorna Novak', sigStyle: 'normal',
+      answer: 'fraud', rule: 'Suspicious Timing',
+      verdict: 'Drain plug taped to the wheel 45 minutes in. Iconic Fraud catch!'
+    }
+  ];
+
+  /* =========================================================
+     SHIFTS & PINNED POLICY RULES
+     ========================================================= */
+  const SHIFTS = [
+    {
+      id: 'day1',
+      label: 'Day 1',
+      name: 'Quiet Tuesday',
+      desc: 'Classic Midwest chaos. Learn the stamp pad.',
+      count: 8,
+      budget: 45000,
+      phoneChance: 0.22,
+      rules: [
+        { type: 'approve', title: 'APPROVE → Valid Freak Accident', text: 'Active policy, deductible met, real weird accident, normal signature.' },
+        { type: 'deny', title: 'DENY → Expired or No Damage', text: 'Policy expired before incident, unpaid deductible, or only "emotional" damage.' },
+        { type: 'fraud', title: 'FRAUD! → Stunts, Forgery, Timing', text: 'Intentional/self-inflicted stunt, crayon/missing signature, or brand-new policy.' }
+      ],
+      pool: [1, 2, 12, 13, 23, 25, 3, 27]
+    },
+    {
+      id: 'day2',
+      label: 'Day 2',
+      name: 'County Fair Weekend',
+      desc: 'Raccoons, llamas, & suspicious timing.',
+      count: 10,
+      budget: 60000,
+      phoneChance: 0.34,
+      rules: [
+        { type: 'approve', title: 'APPROVE → Active + Verified Peril', text: 'Active dates, deductible met, witness/cam confirms freak accident.' },
+        { type: 'deny', title: 'DENY → Lapsed / Unpaid Deductible', text: 'Check Policy Dates vs Incident Date & confirm Deductible says Met.' },
+        { type: 'fraud', title: 'FRAUD! → Intentional or Crayon Sig', text: 'Self-inflicted stunts, livestreams, mismatched/crayon/blank signatures.' },
+        { type: 'fraud', title: 'FRAUD! → Same-Day Policy Trap', text: 'Policies marked NEW (minutes ago) right before disaster = Fraud!' }
+      ],
+      pool: [4, 5, 14, 15, 24, 26, 6, 16, 28, 30]
+    },
+    {
+      id: 'day3',
+      label: 'Day 3',
+      name: 'Full Wisconsin Chaos',
+      desc: 'Peak distractions. Don\'t spill the coffee.',
+      count: 12,
+      budget: 75000,
+      phoneChance: 0.44,
+      rules: [
+        { type: 'approve', title: 'APPROVE → Clean Weird Claim', text: 'Everything checks out: Active, Met deductible, real freak loss, clean signature.' },
+        { type: 'deny', title: 'DENY → Expired / Unmet / Vibes Only', text: 'Expired dates, unpaid deductible, or zero physical damage.' },
+        { type: 'fraud', title: 'FRAUD! → Stunts & Suspicious Clues', text: 'Read the paperclip note AND inspect the signature line carefully.' },
+        { type: 'fraud', title: 'FRAUD! → Same-Day Timing', text: 'Brand-new policies activating minutes before a fire/sink/blast = Fraud!' }
+      ],
+      pool: [7, 8, 9, 10, 17, 18, 19, 20, 29, 31, 32, 34]
+    },
+    {
+      id: 'endless',
+      label: 'Endless',
+      name: 'Endless Desk Mode',
+      desc: 'All 34 claims on shuffle until Sanity breaks.',
+      count: 34,
+      budget: 95000,
+      phoneChance: 0.36,
+      isEndless: true,
+      rules: [
+        { type: 'approve', title: 'APPROVE → Valid Freak Accident', text: 'Active policy + Met deductible + real weird peril + normal signature.' },
+        { type: 'deny', title: 'DENY → Expired / Unpaid / No Loss', text: 'Expired policy, unpaid deductible, or no physical damage.' },
+        { type: 'fraud', title: 'FRAUD! → Stunt / Timing / Signature', text: 'Self-inflicted stunt, same-day NEW policy, forged/crayon/blank sig, or shady receipt.' }
+      ],
+      pool: CLAIMS_DB.map(c => c.id)
+    }
+  ];
+
+  const AGENTS = [
+    { name: 'Tyler', init: 'T', color: '#2563eb' },
+    { name: 'Sheila', init: 'Sh', color: '#db2777' },
+    { name: 'Samantha', init: 'Sa', color: '#7c3aed' },
+    { name: 'Andrea', init: 'An', color: '#0d9488' },
+    { name: 'Ambriel', init: 'Am', color: '#d97706' }
+  ];
+
+  const BOSSES = [
+    { name: 'Will', title: 'Branch Manager' },
+    { name: 'Brenda', title: 'Claims Director' }
+  ];
+
+  const BOSS_MEMOS = [
+    { boss: 'Will', text: 'Reminder: whoever microwaved fish sticks in the breakroom owes everyone a Kwik Trip run.' },
+    { boss: 'Brenda', text: 'Check the signature lines twice! Last week someone approved a claim signed in red crayon.' },
+    { boss: 'Will', text: 'If a claimant mentions "bacon grease" and "new policy," slam the Fraud button with joy.' },
+    { boss: 'Brenda', text: 'Expired policies get denied immediately — no matter how sad the pontoon boat looks.' },
+    { boss: 'Will', text: 'Heads up: county fair season is peaking. Drink your coffee before the phones melt.' },
+    { boss: 'Brenda', text: 'Regional HQ is watching our loss ratio. Please do not fund another backyard crater.' }
+  ];
+
+  function getCoworkers() {
+    const selected = state.selectedAgent || 'Tyler';
+    return AGENTS.filter(a => a.name !== selected).map(a => a.name);
+  }
+
+  function randomCoworker() {
+    const cw = getCoworkers();
+    return cw[Math.floor(Math.random() * cw.length)];
+  }
+
+  function randomPhoneMsg() {
+    const cw = randomCoworker();
+    const msgs = [
+      `${cw}'s line 2 is blinking! Caller asked if we cover "emotional damage from Packers losing." Placed on hold.`,
+      `${cw} transferred a frantic neighbor: "The raccoons now have the lawnmower keys." Logged.`,
+      `Will asked why we spent $80 on Kwik Trip donuts. Blamed ${cw} politely.`,
+      `${cw} put a claimant on speaker: "Does bacon grease count as organic wood sealant?" Told him no.`,
+      `Brenda called to check if the fax machine is still screaming. Assured her ${cw} is handling it.`,
+      `${cw} whispered: "Heads up, there's a crayon signature floating around today's stack."`
+    ];
+    return msgs[Math.floor(Math.random() * msgs.length)];
+  }
+
+  const BOSS_QUOTES = {
+    high: [
+      { boss: 'Brenda', quote: `"Outstanding work, {agent}. I'm promoting you to Senior Stamp Custodian and letting you keep the good stapler."` },
+      { boss: 'Will', quote: `"Corporate framed your loss ratio next to the breakroom microwave, {agent}. Honestly, tear-jerking."` },
+      { boss: 'Brenda', quote: `"{agent}, you spotted more sketchy crayon signatures than a kindergarten teacher in October."` }
+    ],
+    mid: [
+      { boss: 'Will', quote: `"Solid shift, {agent}. We only paid for two questionable turkey launches and the coffee pot survived."` },
+      { boss: 'Brenda', quote: `"Not bad, {agent}! Regional says we're legally allowed to keep the lights on another week."` },
+      { boss: 'Will', quote: `"{agent}, you survived County Fair energy without crying into the fax machine. Respect."` }
+    ],
+    low: [
+      { boss: 'Brenda', quote: `"Well, {agent}... at least you had enthusiasm. The raccoon is now driving our company Prius."` },
+      { boss: 'Will', quote: `"Accounting just called, {agent}. They're switching us from pens to washable markers until Friday."` },
+      { boss: 'Brenda', quote: `"Let's call this a 'learning opportunity,' {agent}, and never speak of that pontoon claim again."` }
+    ]
+  };
+
+  /* =========================================================
+     AUDIO ENGINE (Synthesized Web Audio — Zero External Files)
+     ========================================================= */
+  let audioCtx = null;
+  let muted = false;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, type, duration, vol = 0.14, endFreq = null, delay = 0) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+    }
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playNoise(duration, vol = 0.08, freq = 1400, delay = 0) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime + delay;
+    const bufSize = Math.floor(audioCtx.sampleRate * duration);
+    const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(freq, now);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    src.start(now);
+  }
+
+  const sfx = {
+    slide() { playNoise(0.14, 0.06, 1800); },
+    stamp() {
+      playTone(135, 'triangle', 0.13, 0.28, 42);
+      playNoise(0.07, 0.12, 900);
+    },
+    approve() {
+      playTone(523.25, 'sine', 0.12, 0.14, 523.25, 0.05);
+      playTone(659.25, 'sine', 0.16, 0.16, 659.25, 0.13);
+    },
+    deny() {
+      playTone(210, 'square', 0.09, 0.08, 175, 0.05);
+      playTone(165, 'square', 0.14, 0.09, 130, 0.13);
+    },
+    fraud() {
+      playTone(300, 'sawtooth', 0.11, 0.09, 260, 0.04);
+      playTone(240, 'sawtooth', 0.19, 0.11, 180, 0.14);
+    },
+    wrong() {
+      playTone(150, 'sawtooth', 0.22, 0.11, 95, 0.08);
+    },
+    ring() {
+      playTone(980, 'sine', 0.08, 0.09, 980, 0);
+      playTone(1240, 'sine', 0.08, 0.09, 1240, 0.09);
+      playTone(980, 'sine', 0.08, 0.09, 980, 0.22);
+      playTone(1240, 'sine', 0.08, 0.09, 1240, 0.31);
+    },
+    coffee() {
+      playNoise(0.22, 0.07, 650);
+      playTone(380, 'sine', 0.16, 0.11, 760, 0.08);
+    },
+    click() { playTone(480, 'triangle', 0.04, 0.07, 320); }
+  };
+
+  function vibrate(pattern) {
+    try {
+      if (navigator && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(pattern);
+      }
+    } catch (_) {}
+  }
+
+  /* =========================================================
+     LOCAL STORAGE HIGH SCORES
+     ========================================================= */
+  const STORAGE_KEY = 'approved_denied_chaos_v1';
+  function loadScores() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return { best: 0, shifts: {}, selectedAgent: 'Tyler' };
+  }
+  function saveSelectedAgent(name) {
+    try {
+      const data = loadScores();
+      data.selectedAgent = name;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (_) {}
+  }
+  function saveScore(shiftId, score) {
+    try {
+      const data = loadScores();
+      if (score > (data.best || 0)) data.best = score;
+      if (!data.shifts) data.shifts = {};
+      if (score > (data.shifts[shiftId] || 0)) data.shifts[shiftId] = score;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (_) {}
+  }
+
+  /* =========================================================
+     DOM REFERENCES
+     ========================================================= */
+  const $ = (id) => document.getElementById(id);
+
+  const titleScreen = $('titleScreen');
+  const gameScreen = $('gameScreen');
+  const reviewScreen = $('reviewScreen');
+  const shiftGrid = $('shiftGrid');
+  const overallBestPill = $('overallBestPill');
+
+  const hudShiftPill = $('hudShiftPill');
+  const hudScore = $('hudScore');
+  const streakBadge = $('streakBadge');
+  const sanityVal = $('sanityVal');
+  const sanityFill = $('sanityFill');
+  const budgetVal = $('budgetVal');
+  const budgetFill = $('budgetFill');
+  const phoneBtn = $('phoneBtn');
+  const phoneTimerEl = $('phoneTimer');
+  const coffeeBtn = $('coffeeBtn');
+  const coffeeBarFill = $('coffeeBarFill');
+  const focusAura = $('focusAura');
+
+  const deskStage = $('deskStage');
+  const claimCard = $('claimCard');
+  const claimNo = $('claimNo');
+  const policyChip = $('policyChip');
+  const claimantName = $('claimantName');
+  const payoutAmount = $('payoutAmount');
+  const policyStatus = $('policyStatus');
+  const deductibleVal = $('deductibleVal');
+  const policyDates = $('policyDates');
+  const incidentDate = $('incidentDate');
+  const perilText = $('perilText');
+  const clueText = $('clueText');
+  const sigText = $('sigText');
+
+  const dragApprove = $('dragApprove');
+  const dragDeny = $('dragDeny');
+  const dragFraud = $('dragFraud');
+  const slammedStamp = $('slammedStamp');
+
+  const verdictBanner = $('verdictBanner');
+  const verdictTop = $('verdictTop');
+  const verdictTitle = $('verdictTitle');
+  const verdictDelta = $('verdictDelta');
+  const verdictMsg = $('verdictMsg');
+
+  const rulesModal = $('rulesModal');
+  const rulesDrawerTitle = $('rulesDrawerTitle');
+  const ruleList = $('ruleList');
+  const officeToast = $('officeToast');
+  const agentRow = $('agentRow');
+  const claimAgent = $('claimAgent');
+  const stickyBossSig = $('stickyBossSig');
+  const bossPopup = $('bossPopup');
+  const bossPopupHead = $('bossPopupHead');
+  const bossPopupText = $('bossPopupText');
+  const burstLayer = $('burstLayer');
+
+  /* =========================================================
+     GAME STATE
+     ========================================================= */
+  let state = {
+    shift: null,
+    deck: [],
+    index: 0,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    correct: 0,
+    fraudCaught: 0,
+    processed: 0,
+    sanity: 100,
+    budgetMax: 45000,
+    budgetLeft: 45000,
+    paidOut: 0,
+    coffeeCharge: 40,
+    focusActive: false,
+    focusTimer: 0,
+    phoneRinging: false,
+    phoneCountdown: 0,
+    locked: false,
+    paused: false,
+    endReason: '',
+    gameActive: false,
+    selectedAgent: loadScores().selectedAgent || 'Tyler'
+  };
+
+  let phoneInterval = null;
+  let focusInterval = null;
+  let advanceTimeout = null;
+  let toastTimeout = null;
+  let bossTimeout = null;
+
+  /* =========================================================
+     HELPERS
+     ========================================================= */
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function formatMoney(n) {
+    return '$' + Math.round(n).toLocaleString('en-US');
+  }
+
+  function showBossMemo(memo, ms = 3200) {
+    clearTimeout(bossTimeout);
+    bossPopupHead.textContent = `📌 Memo from ${memo.boss} (${memo.boss === 'Will' ? 'Branch Manager' : 'Claims Director'})`;
+    bossPopupText.textContent = memo.text;
+    bossPopup.classList.add('show');
+    bossTimeout = setTimeout(() => bossPopup.classList.remove('show'), ms);
+  }
+  function showToast(msg, ms = 2400) {
+    clearTimeout(toastTimeout);
+    officeToast.textContent = msg;
+    officeToast.classList.add('show');
+    toastTimeout = setTimeout(() => officeToast.classList.remove('show'), ms);
+  }
+
+  function spawnBurst(color, count = 16) {
+    const rect = claimCard.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height * 0.45;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const dist = 50 + Math.random() * 90;
+      p.style.left = cx + 'px';
+      p.style.top = cy + 'px';
+      p.style.background = color;
+      p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      p.style.setProperty('--rot', (Math.random() * 360 - 180) + 'deg');
+      burstLayer.appendChild(p);
+      setTimeout(() => p.remove(), 600);
+    }
+  }
+
+  function clearTimers() {
+    clearInterval(phoneInterval);
+    clearInterval(focusInterval);
+    clearTimeout(advanceTimeout);
+    phoneInterval = null;
+    focusInterval = null;
+    advanceTimeout = null;
+  }
+
+  function switchScreen(target) {
+    titleScreen.classList.remove('active');
+    gameScreen.classList.remove('active');
+    reviewScreen.classList.remove('active');
+    target.classList.add('active');
+  }
+
+  function updateMuteIcons() {
+    const icon = muted ? '🔇' : '🔊';
+    $('titleMuteBtn').textContent = icon;
+    $('gameMuteBtn').textContent = icon;
+  }
+
+  function toggleMute() {
+    ensureAudio();
+    muted = !muted;
+    updateMuteIcons();
+    if (!muted) sfx.click();
+  }
+
+  /* =========================================================
+     TITLE SCREEN RENDER
+     ========================================================= */
+  function renderAgentPicker() {
+    agentRow.innerHTML = '';
+    AGENTS.forEach(ag => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'agent-chip' + (state.selectedAgent === ag.name ? ' selected' : '');
+      btn.innerHTML = `<span class="agent-avatar" style="background:${ag.color}">${ag.init}</span><span>${ag.name}</span>`;
+      btn.addEventListener('click', () => {
+        ensureAudio();
+        sfx.click();
+        state.selectedAgent = ag.name;
+        saveSelectedAgent(ag.name);
+        renderAgentPicker();
+      });
+      agentRow.appendChild(btn);
+    });
+  }
+
+  function renderTitleScreen() {
+    const saved = loadScores();
+    if (saved.selectedAgent) state.selectedAgent = saved.selectedAgent;
+    renderAgentPicker();
+    overallBestPill.textContent = `High Score: ${(saved.best || 0).toLocaleString()}`;
+    shiftGrid.innerHTML = '';
+    SHIFTS.forEach(sh => {
+      const best = saved.shifts && saved.shifts[sh.id] ? saved.shifts[sh.id] : 0;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'shift-card' + (sh.isEndless ? ' endless' : '');
+      btn.innerHTML = `
+        <div class="shift-left">
+          <div class="shift-kicker">${sh.label}</div>
+          <div class="shift-name">${sh.name}</div>
+          <div class="shift-desc">${sh.desc}</div>
+        </div>
+        <div class="shift-meta">
+          <span class="shift-count">${sh.isEndless ? '∞ Shuffle' : sh.count + ' Claims'}</span>
+          ${best > 0 ? `<div class="shift-best">Best: ${best.toLocaleString()}</div>` : ''}
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        ensureAudio();
+        sfx.click();
+        startShift(sh.id);
+      });
+      shiftGrid.appendChild(btn);
+    });
+  }
+
+  /* =========================================================
+     RULES STICKY NOTE MODAL
+     ========================================================= */
+  function populateRulesModal(shift) {
+    const boss = shift.id === 'day2' || shift.id === 'endless' ? BOSSES[1] : BOSSES[0];
+    rulesDrawerTitle.textContent = `${shift.label}: Policy Rules`;
+    stickyBossSig.textContent = `— ${boss.name}, ${boss.title}`;
+    ruleList.innerHTML = shift.rules.map(r => `
+      <div class="rule-item ${r.type}">
+        <strong>${r.title}</strong>
+        <span>${r.text}</span>
+      </div>
+    `).join('');
+  }
+
+  function openRules() {
+    ensureAudio();
+    sfx.click();
+    state.paused = true;
+    rulesModal.classList.add('open');
+  }
+
+  function closeRules() {
+    sfx.click();
+    rulesModal.classList.remove('open');
+    state.paused = false;
+  }
+
+  /* =========================================================
+     HUD UPDATE
+     ========================================================= */
+  function updateHUD() {
+    const sh = state.shift;
+    if (!sh) return;
+    const totalLabel = sh.isEndless ? `Claim ${state.processed + 1}` : `${Math.min(state.index + 1, state.deck.length)}/${state.deck.length}`;
+    hudShiftPill.textContent = `${state.selectedAgent} · ${sh.label} (${totalLabel})`;
+    hudScore.textContent = state.score.toLocaleString();
+
+    if (state.streak >= 2) {
+      streakBadge.classList.add('show');
+      streakBadge.textContent = state.focusActive ? `☕ ${state.streak}x` : `🔥 ${state.streak}x`;
+    } else if (state.focusActive) {
+      streakBadge.classList.add('show');
+      streakBadge.textContent = `☕ 2x`;
+    } else {
+      streakBadge.classList.remove('show');
+    }
+
+    const san = Math.max(0, Math.min(100, Math.round(state.sanity)));
+    sanityVal.textContent = `${san}%`;
+    sanityFill.style.width = `${san}%`;
+
+    const budPct = Math.max(0, Math.min(100, (state.budgetLeft / state.budgetMax) * 100));
+    budgetVal.textContent = '$' + Math.max(0, Math.round(state.budgetLeft / 1000)) + 'k';
+    budgetFill.style.width = `${budPct}%`;
+    budgetFill.style.background = budPct < 25
+      ? 'linear-gradient(90deg, #dc2626, #f87171)'
+      : budPct < 50
+        ? 'linear-gradient(90deg, #d97706, #fbbf24)'
+        : 'linear-gradient(90deg, #10b981, #34d399)';
+
+    coffeeBarFill.style.width = `${Math.min(100, state.coffeeCharge)}%`;
+    coffeeBtn.classList.toggle('coffee-ready', state.coffeeCharge >= 100);
+    focusAura.classList.toggle('active', state.focusActive);
+  }
+
+  /* =========================================================
+     OFFICE DISTRACTIONS: DESK PHONE & COFFEE
+     ========================================================= */
+  function startPhoneRing() {
+    if (state.phoneRinging || !state.gameActive || state.paused) return;
+    state.phoneRinging = true;
+    state.phoneCountdown = 8;
+    phoneBtn.classList.add('phone-ringing');
+    phoneTimerEl.textContent = state.phoneCountdown;
+    showToast(`📞 ${randomCoworker()}'s line is blinking!`, 1800);
+    sfx.ring();
+    vibrate([40, 60, 40]);
+
+    clearInterval(phoneInterval);
+    phoneInterval = setInterval(() => {
+      if (!state.gameActive || state.paused) return;
+      state.phoneCountdown--;
+      phoneTimerEl.textContent = Math.max(0, state.phoneCountdown);
+      if (state.phoneCountdown % 3 === 0 && state.phoneCountdown > 0) sfx.ring();
+      if (state.phoneCountdown <= 0) {
+        stopPhoneRing();
+        state.sanity = Math.max(0, state.sanity - 14);
+        sfx.wrong();
+        vibrate([100, 40, 100]);
+        showToast('📞 Missed call! Angry voicemails (-14 Sanity)');
+        updateHUD();
+        if (state.sanity <= 0) endShift('Sanity Depleted by Voicemails');
+      }
+    }, 1000);
+  }
+
+  function stopPhoneRing() {
+    clearInterval(phoneInterval);
+    phoneInterval = null;
+    state.phoneRinging = false;
+    phoneBtn.classList.remove('phone-ringing');
+  }
+
+  function handlePhoneClick() {
+    ensureAudio();
+    if (!state.phoneRinging) {
+      sfx.click();
+      showToast('Desk phone is quiet. Enjoy it while it lasts.');
+      return;
+    }
+    stopPhoneRing();
+    state.sanity = Math.min(100, state.sanity + 6);
+    state.score += 40;
+    sfx.click();
+    vibrate(25);
+    const msg = randomPhoneMsg();
+    showToast('📞 ' + msg, 2800);
+    updateHUD();
+  }
+
+  function handleCoffeeClick() {
+    ensureAudio();
+    if (state.coffeeCharge < 100) {
+      sfx.click();
+      showToast(`☕ Brewing... ${Math.round(state.coffeeCharge)}% full`);
+      return;
+    }
+    state.coffeeCharge = 0;
+    state.sanity = Math.min(100, state.sanity + 14);
+    state.focusActive = true;
+    state.focusTimer = 10;
+    sfx.coffee();
+    vibrate([25, 35, 25]);
+    showToast('☕ CAFFEINE FOCUS! +14 Sanity & 2× points (10s)');
+    updateHUD();
+
+    clearInterval(focusInterval);
+    focusInterval = setInterval(() => {
+      if (!state.gameActive || state.paused) return;
+      state.focusTimer--;
+      if (state.focusTimer <= 0) {
+        clearInterval(focusInterval);
+        focusInterval = null;
+        state.focusActive = false;
+        updateHUD();
+      }
+    }, 1000);
+  }
+
+  /* =========================================================
+     START SHIFT & RENDER CLAIM CARD
+     ========================================================= */
+  function startShift(shiftId) {
+    const sh = SHIFTS.find(s => s.id === shiftId) || SHIFTS[0];
+    clearTimers();
+    stopPhoneRing();
+
+    const poolClaims = sh.pool
+      .map(id => CLAIMS_DB.find(c => c.id === id))
+      .filter(Boolean);
+
+    state = {
+      shift: sh,
+      deck: sh.isEndless ? shuffle(poolClaims) : poolClaims,
+      index: 0,
+      score: 0,
+      streak: 0,
+      bestStreak: 0,
+      correct: 0,
+      fraudCaught: 0,
+      processed: 0,
+      sanity: 100,
+      budgetMax: sh.budget,
+      budgetLeft: sh.budget,
+      paidOut: 0,
+      coffeeCharge: 55,
+      focusActive: false,
+      focusTimer: 0,
+      phoneRinging: false,
+      phoneCountdown: 0,
+      locked: false,
+      paused: false,
+      endReason: '',
+      gameActive: true,
+      selectedAgent: state.selectedAgent || 'Tyler'
+    };
+
+    populateRulesModal(sh);
+    verdictBanner.classList.remove('show');
+    slammedStamp.className = 'slammed-stamp';
+    switchScreen(gameScreen);
+    updateHUD();
+    renderCurrentClaim();
+    const startBoss = sh.id === 'day2' || sh.id === 'endless' ? BOSSES[1] : BOSSES[0];
+    setTimeout(() => {
+      if (state.gameActive && state.index === 0) {
+        showBossMemo({ boss: startBoss.name, text: `Good luck, ${state.selectedAgent}! Tap 📌 Rules anytime if you forget the policy.` }, 2600);
+      }
+    }, 350);
+  }
+
+  function currentClaim() {
+    return state.deck[state.index];
+  }
+
+  function renderCurrentClaim() {
+    const c = currentClaim();
+    if (!c) {
+      endShift('Shift Complete!');
+      return;
+    }
+
+    resetCardPosition();
+    slammedStamp.className = 'slammed-stamp';
+    verdictBanner.classList.remove('show');
+
+    claimNo.textContent = `CLAIM #${c.no}`;
+    const cw = getCoworkers()[c.id % 4];
+    claimAgent.textContent = `Agent: ${cw}`;
+    policyChip.textContent = c.type;
+    policyChip.className = 'policy-chip ' + (
+      c.type === 'Auto' ? 'auto' : c.type === 'Home' ? 'home' : 'rec'
+    );
+
+    claimantName.textContent = c.claimant;
+    payoutAmount.textContent = formatMoney(c.amount);
+
+    policyStatus.textContent = c.status;
+    policyStatus.className = 'meta-val ' + (c.statusFlag === 'warn' ? 'flag-warn' : 'flag-ok');
+
+    deductibleVal.textContent = c.deductible;
+    deductibleVal.className = 'meta-val ' + (c.dedFlag === 'warn' ? 'flag-warn' : 'flag-ok');
+
+    policyDates.textContent = c.policyDates;
+    policyDates.className = 'meta-val' + (c.statusFlag === 'warn' && c.status === 'EXPIRED' ? ' flag-warn' : '');
+
+    incidentDate.textContent = c.incidentDate;
+    perilText.textContent = c.peril;
+    clueText.textContent = c.clue;
+
+    sigText.textContent = c.sig;
+    sigText.className = 'sig-text ' + (c.sigStyle || 'normal');
+
+    $('paperSheet').scrollTop = 0;
+
+    claimCard.classList.remove('sliding-in');
+    void claimCard.offsetWidth;
+    claimCard.classList.add('sliding-in');
+    sfx.slide();
+
+    // Occasional Boss Memo interruption from Will or Brenda
+    if (state.index > 0 && state.index % 4 === 0 && !state.phoneRinging) {
+      const memo = BOSS_MEMOS[(state.index + Math.floor(Math.random() * BOSS_MEMOS.length)) % BOSS_MEMOS.length];
+      setTimeout(() => {
+        if (state.gameActive && !state.locked && !state.paused) showBossMemo(memo);
+      }, 450);
+    }
+
+    // Maybe ring the desk phone for office chaos
+    if (!state.phoneRinging && state.index > 0 && Math.random() < state.shift.phoneChance) {
+      setTimeout(() => {
+        if (state.gameActive && !state.locked && !state.paused) startPhoneRing();
+      }, 650);
+    }
+
+    updateHUD();
+  }
+
+  /* =========================================================
+     STAMP DECISION LOGIC
+     ========================================================= */
+  function submitDecision(choice) {
+    if (state.locked || !state.gameActive || state.paused) return;
+    ensureAudio();
+    const c = currentClaim();
+    if (!c) return;
+
+    state.locked = true;
+    state.processed++;
+
+    // Stamp slam animation
+    const labelMap = { approve: 'APPROVED', deny: 'DENIED', fraud: 'FRAUD!' };
+    slammedStamp.textContent = labelMap[choice];
+    slammedStamp.className = `slammed-stamp ${choice} show`;
+    sfx.stamp();
+    vibrate(choice === 'fraud' ? [40, 20, 40] : 30);
+
+    // Subtle desk shake
+    deskStage.classList.remove('screen-shake');
+    void deskStage.offsetWidth;
+    deskStage.classList.add('screen-shake');
+
+    const isRight = choice === c.answer;
+    let delta = 0;
+
+    if (choice === 'approve') {
+      state.paidOut += c.amount;
+      state.budgetLeft -= c.amount;
+    }
+
+    if (isRight) {
+      state.correct++;
+      state.streak++;
+      if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+      const base = choice === 'fraud' ? 200 : 125;
+      const streakBonus = Math.min(100, (state.streak - 1) * 25);
+      const mult = state.focusActive ? 2 : 1;
+      delta = (base + streakBonus) * mult;
+      state.score += delta;
+
+      if (choice === 'fraud') {
+        state.fraudCaught++;
+        sfx.fraud();
+        spawnBurst('#f59e0b', 18);
+      } else if (choice === 'approve') {
+        sfx.approve();
+        spawnBurst('#22c55e', 14);
+      } else {
+        sfx.deny();
+        spawnBurst('#ef4444', 10);
+      }
+
+      state.coffeeCharge = Math.min(100, state.coffeeCharge + 28);
+      verdictBanner.className = 'verdict-banner show';
+      verdictTop.className = 'verdict-top ok';
+      verdictTitle.textContent = choice === 'fraud' ? '🚨 FRAUD CAUGHT!' : '✅ RIGHT CALL';
+      verdictDelta.textContent = `+${delta} pts`;
+      verdictMsg.textContent = c.verdict;
+    } else {
+      state.streak = 0;
+      const penalty = choice === 'approve' && c.answer === 'fraud' ? 26 : 18;
+      state.sanity = Math.max(0, state.sanity - penalty);
+      sfx.wrong();
+      vibrate([80, 40, 80]);
+
+      verdictBanner.className = 'verdict-banner show wrong';
+      verdictTop.className = 'verdict-top bad';
+      verdictTitle.textContent = `❌ SHOULD BE ${labelMap[c.answer]}`;
+      verdictDelta.textContent = `-${penalty} Sanity`;
+      verdictMsg.textContent = `${c.rule}. ${c.verdict}`;
+    }
+
+    updateHUD();
+
+    clearTimeout(advanceTimeout);
+    advanceTimeout = setTimeout(() => advanceClaim(), isRight ? 1350 : 2100);
+  }
+
+  function advanceClaim() {
+    clearTimeout(advanceTimeout);
+    if (!state.gameActive) return;
+
+    if (state.sanity <= 0) {
+      endShift('Sanity Hit 0% — Desk Meltdown!');
+      return;
+    }
+    if (state.budgetLeft < 0) {
+      endShift('Agency Budget Busted!');
+      return;
+    }
+
+    state.index++;
+    if (state.index >= state.deck.length) {
+      if (state.shift.isEndless) {
+        state.deck = shuffle(CLAIMS_DB.slice());
+        state.index = 0;
+        showToast('🔁 Fresh stack of chaos dropped on your desk!');
+      } else {
+        endShift('Shift Complete!');
+        return;
+      }
+    }
+
+    state.locked = false;
+    renderCurrentClaim();
+  }
+
+  /* =========================================================
+     SWIPE / DRAG GESTURES (Mobile Portrait First)
+     ========================================================= */
+  let dragStart = null;
+  let dragging = false;
+  let dragDx = 0;
+  let dragDy = 0;
+
+  function resetCardPosition() {
+    claimCard.style.transition = '';
+    claimCard.style.transform = '';
+    dragApprove.style.opacity = '0';
+    dragDeny.style.opacity = '0';
+    dragFraud.style.opacity = '0';
+  }
+
+  claimCard.addEventListener('pointerdown', (e) => {
+    if (state.locked || !state.gameActive || state.paused) return;
+    ensureAudio();
+    dragStart = { x: e.clientX, y: e.clientY };
+    dragging = false;
+    dragDx = 0;
+    dragDy = 0;
+    claimCard.style.transition = 'none';
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!dragStart || state.locked || !state.gameActive) return;
+    dragDx = e.clientX - dragStart.x;
+    dragDy = e.clientY - dragStart.y;
+
+    if (!dragging && Math.hypot(dragDx, dragDy) > 10) {
+      dragging = true;
+    }
+    if (!dragging) return;
+
+    const rot = dragDx * 0.055;
+    claimCard.style.transform = `translate(${dragDx}px, ${dragDy * 0.75}px) rotate(${rot}deg)`;
+
+    const upRatio = Math.max(0, Math.min(1, (-dragDy - 25) / 85));
+    const rightRatio = Math.max(0, Math.min(1, (dragDx - 25) / 85));
+    const leftRatio = Math.max(0, Math.min(1, (-dragDx - 25) / 85));
+
+    if (upRatio > rightRatio && upRatio > leftRatio) {
+      dragFraud.style.opacity = upRatio;
+      dragApprove.style.opacity = 0;
+      dragDeny.style.opacity = 0;
+    } else if (rightRatio > leftRatio) {
+      dragApprove.style.opacity = rightRatio;
+      dragDeny.style.opacity = 0;
+      dragFraud.style.opacity = 0;
+    } else {
+      dragDeny.style.opacity = leftRatio;
+      dragApprove.style.opacity = 0;
+      dragFraud.style.opacity = 0;
+    }
+  });
+
+  function finishDrag() {
+    if (!dragStart) return;
+    const dx = dragDx;
+    const dy = dragDy;
+    const wasDragging = dragging;
+    dragStart = null;
+    dragging = false;
+
+    if (!wasDragging) {
+      resetCardPosition();
+      return;
+    }
+
+    const thresh = 78;
+    if (dy < -thresh && Math.abs(dy) >= Math.abs(dx) * 0.8) {
+      claimCard.style.transition = 'transform 0.16s ease';
+      claimCard.style.transform = 'translate(0px, -18px) rotate(-2deg)';
+      dragApprove.style.opacity = 0;
+      dragDeny.style.opacity = 0;
+      dragFraud.style.opacity = 0;
+      submitDecision('fraud');
+    } else if (dx > thresh) {
+      claimCard.style.transition = 'transform 0.16s ease';
+      claimCard.style.transform = 'translate(22px, 0px) rotate(4deg)';
+      dragApprove.style.opacity = 0;
+      dragDeny.style.opacity = 0;
+      dragFraud.style.opacity = 0;
+      submitDecision('approve');
+    } else if (dx < -thresh) {
+      claimCard.style.transition = 'transform 0.16s ease';
+      claimCard.style.transform = 'translate(-22px, 0px) rotate(-4deg)';
+      dragApprove.style.opacity = 0;
+      dragDeny.style.opacity = 0;
+      dragFraud.style.opacity = 0;
+      submitDecision('deny');
+    } else {
+      claimCard.style.transition = 'transform 0.18s ease';
+      claimCard.style.transform = 'translate(0px, 0px) rotate(0deg)';
+      dragApprove.style.opacity = 0;
+      dragDeny.style.opacity = 0;
+      dragFraud.style.opacity = 0;
+    }
+  }
+
+  window.addEventListener('pointerup', finishDrag);
+  window.addEventListener('pointercancel', finishDrag);
+
+  /* =========================================================
+     END OF SHIFT REVIEW & SHARE
+     ========================================================= */
+  function getRank(acc) {
+    if (acc >= 95) return 'Legend of the Breakroom';
+    if (acc >= 85) return 'Certified Chaos Wrangler';
+    if (acc >= 70) return 'Regional VP of Sighs';
+    if (acc >= 50) return 'Clipboard Survivor';
+    return 'Rookie Stamp-Licker';
+  }
+
+  function endShift(reason) {
+    clearTimers();
+    stopPhoneRing();
+    state.gameActive = false;
+    state.endReason = reason;
+
+    const acc = state.processed > 0 ? Math.round((state.correct / state.processed) * 100) : 0;
+    const rank = getRank(acc);
+    saveScore(state.shift.id, state.score);
+
+    $('reviewShiftLabel').textContent = `${state.shift.label} · ${state.shift.name}`;
+    $('reviewRank').textContent = rank;
+    $('reviewReason').textContent = reason;
+
+    const bucket = acc >= 85 ? 'high' : acc >= 60 ? 'mid' : 'low';
+    const quotes = BOSS_QUOTES[bucket];
+    const picked = quotes[Math.floor(Math.random() * quotes.length)];
+    const roleTitle = picked.boss === 'Will' ? 'Branch Manager' : 'Claims Director';
+    $('bossQuote').innerHTML = `${picked.quote.replace('{agent}', state.selectedAgent)}<span class="boss-quote-author">— ${picked.boss}, ${roleTitle}</span>`;
+
+    $('statScore').textContent = state.score.toLocaleString();
+    $('statAccuracy').textContent = `${acc}%`;
+    $('statProcessed').textContent = state.processed;
+    $('statFraud').textContent = state.fraudCaught;
+    $('statPaidOut').textContent = formatMoney(state.paidOut);
+    $('statBudgetSub').textContent = `Paid Out (of ${formatMoney(state.budgetMax)} budget)`;
+
+    const nextIdx = SHIFTS.findIndex(s => s.id === state.shift.id) + 1;
+    const nextBtn = $('nextShiftBtn');
+    if (nextIdx > 0 && nextIdx < SHIFTS.length && reason === 'Shift Complete!') {
+      nextBtn.textContent = `Start ${SHIFTS[nextIdx].label}: ${SHIFTS[nextIdx].name} →`;
+      nextBtn.dataset.nextShift = SHIFTS[nextIdx].id;
+    } else {
+      nextBtn.textContent = `Replay ${state.shift.name} ↻`;
+      nextBtn.dataset.nextShift = state.shift.id;
+    }
+
+    switchScreen(reviewScreen);
+  }
+
+  function copyScoreText() {
+    ensureAudio();
+    sfx.click();
+    const acc = state.processed > 0 ? Math.round((state.correct / state.processed) * 100) : 0;
+    const rank = getRank(acc);
+    const text = `Approved / Denied — Agent ${state.selectedAgent} (${state.shift.name})\nRank: ${rank}\nScore: ${state.score.toLocaleString()} | Accuracy: ${acc}% | Fraud Caught: ${state.fraudCaught} | Paid Out: ${formatMoney(state.paidOut)}`;
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text)
+        .then(() => showToast('📋 Score copied to clipboard!'))
+        .catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('📋 Score copied to clipboard!');
+    } catch (_) {
+      showToast('Could not copy automatically.');
+    }
+  }
+
+  /* =========================================================
+     WIRE UP BUTTONS & KEYBOARD
+     ========================================================= */
+  $('titleMuteBtn').addEventListener('click', toggleMute);
+  $('gameMuteBtn').addEventListener('click', toggleMute);
+  $('rulesBtn').addEventListener('click', openRules);
+  $('closeRulesBtn').addEventListener('click', closeRules);
+  rulesModal.addEventListener('click', (e) => {
+    if (e.target === rulesModal) closeRules();
+  });
+
+  $('homeBtn').addEventListener('click', () => {
+    ensureAudio();
+    sfx.click();
+    clearTimers();
+    stopPhoneRing();
+    state.gameActive = false;
+    renderTitleScreen();
+    switchScreen(titleScreen);
+  });
+
+  $('reviewMenuBtn').addEventListener('click', () => {
+    ensureAudio();
+    sfx.click();
+    renderTitleScreen();
+    switchScreen(titleScreen);
+  });
+
+  $('nextShiftBtn').addEventListener('click', () => {
+    ensureAudio();
+    sfx.click();
+    const id = $('nextShiftBtn').dataset.nextShift || 'day1';
+    startShift(id);
+  });
+
+  $('copyScoreBtn').addEventListener('click', copyScoreText);
+  bossPopup.addEventListener('click', () => bossPopup.classList.remove('show'));
+  phoneBtn.addEventListener('click', handlePhoneClick);
+  coffeeBtn.addEventListener('click', handleCoffeeClick);
+
+  $('btnDeny').addEventListener('click', () => submitDecision('deny'));
+  $('btnFraud').addEventListener('click', () => submitDecision('fraud'));
+  $('btnApprove').addEventListener('click', () => submitDecision('approve'));
+
+  verdictBanner.addEventListener('click', () => {
+    if (state.locked && state.gameActive) advanceClaim();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!state.gameActive) return;
+    if (e.key === 'r' || e.key === 'R') {
+      rulesModal.classList.contains('open') ? closeRules() : openRules();
+      return;
+    }
+    if (e.key === 'm' || e.key === 'M') {
+      toggleMute();
+      return;
+    }
+    if (state.paused) return;
+    if (state.locked && (e.key === ' ' || e.key === 'Enter')) {
+      advanceClaim();
+      return;
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') submitDecision('deny');
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') submitDecision('fraud');
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') submitDecision('approve');
+  });
+
+  /* Init */
+  updateMuteIcons();
+  renderTitleScreen();
+})();
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
